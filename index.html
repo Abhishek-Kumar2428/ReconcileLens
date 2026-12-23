@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ReconcileLens | Evidence-first invoice review</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<header><div class="brand"><div class="logo">RL</div><div><b>ReconcileLens</b><small>AP intelligence studio</small></div></div><div class="tag">LOCAL PROCESSING <span>●</span> SYNTHETIC DEMO</div></header>
+<main>
+<section class="hero"><span class="eyebrow">EVIDENCE-FIRST RECONCILIATION</span><h1>Don't guess the match.<br><em>Ask the best next question.</em></h1><p>Rank ambiguous invoice matches, see why they disagree, and quantify which missing record would most reduce uncertainty per unit of retrieval effort.</p><div class="controls"><label for="case">Demo scenario</label><select id="case"></select><button id="reset" class="secondary">Reset evidence</button><label class="upload">Import JSON <input id="import" type="file" accept=".json,application/json" hidden></label><button id="sample" class="secondary">Download example</button></div><p id="notice" role="status"></p></section>
+<section id="invoice"></section>
+<section class="metrics" id="metrics"></section>
+<div class="layout">
+<div><section class="panel"><div class="panelhead"><div><h2>Candidate matches</h2><p>Model-relative probabilities, not audited payment certainty.</p></div><span class="chip">STEP 01</span></div><div id="candidates"></div><details id="trailPanel"><summary>Evidence trail for selected candidate</summary><div id="trail"></div></details></section>
+<section class="panel"><div class="panelhead"><div><h2>Clarification queue</h2><p>Ranked by expected entropy reduction ÷ retrieval effort.</p></div><span class="chip">STEP 02</span></div><div id="questions"></div></section></div>
+<div><section class="panel simulator"><div class="panelhead"><div><h2>What-if simulator</h2><p>Answers are hypothetical until confirmed from a document.</p></div><span class="chip">STEP 03</span></div><div id="simulator"></div></section><section class="panel"><div class="panelhead"><div><h2>Audit log</h2><p>Records evidence decisions, never approves payment.</p></div></div><div id="audit"></div><button id="export" class="secondary wide">Export review JSON</button></section></div>
+</div>
+<section class="bottom"><strong>Built as an explainable AI-assisted prototype.</strong> Model assumptions are heuristic, not trained/calibrated. No real data was used to develop demo cases. Imported data stays in this browser; do not upload confidential records to a shared deployment. Never approve or post a payment based solely on this model. <a href="README.md">Technical method</a>.</section>
+</main><script src="engine.js"></script><script src="demo.js"></script><script src="app.js"></script></body></html>

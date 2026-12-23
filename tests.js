@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict'),E=require('./engine.js'),fs=require('node:fs'),vm=require('node:vm');
+const DEMO_CASES=vm.runInNewContext(fs.readFileSync('./demo.js','utf8')+'\nDEMO_CASES;');
+let n=0;function test(name,fn){fn();n++;console.log('PASS',name);}
+const near=(a,b,e=1e-9)=>assert(Math.abs(a-b)<e, a+' != '+b);
+test('entropy and stable softmax',()=>{near(E.entropy([.5,.5]),1);near(E.entropy([1,0]),0);near(E.softmax([1000,1000])[0],.5);});
+test('posterior sums to one and includes no-match',()=>{const {invoice,candidates}=DEMO_CASES[0],r=E.analyze(invoice,candidates);near(r.rows.reduce((s,x)=>s+x.probability,0),1);assert(r.rows.some(x=>x.id==='NO_MATCH'));});
+test('low-effort reference beats higher-cost similarly informative evidence',()=>{const c=DEMO_CASES[0],r=E.analyze(c.invoice,c.candidates);assert.equal(r.questions[0].key,'reference');assert(r.questions[0].gain>0.5);});
+test('branch probabilities sum to one and leader changes by answer',()=>{const c=DEMO_CASES[0],q=E.analyze(c.invoice,c.candidates).questions[0];near(q.branches.reduce((s,b)=>s+b.p,0),1);q.branches.forEach(b=>near(b.beliefs.reduce((s,x)=>s+x.probability,0),1));assert.equal(q.branches.find(b=>b.answer==='SI-7882').leader.id,'PAY-901');assert.equal(q.branches.find(b=>b.answer==='SI-7883').leader.id,'PAY-902');});
+test('material answer reduces ambiguity',()=>{const c=DEMO_CASES[0],before=E.analyze(c.invoice,c.candidates),after=E.analyze({...c.invoice,reference:'SI-7883'},c.candidates);assert(after.currentEntropy<before.currentEntropy);assert.equal(after.rows[0].id,'PAY-902');assert(!after.questions.some(q=>q.key==='reference'));});
+test('repeated PO and reference do not split equal candidates; UTR ranks first',()=>{const c=DEMO_CASES[1],r=E.analyze(c.invoice,c.candidates);assert.equal(r.questions[0].key,'bankRef');});
+test('cost changes recommendation',()=>{const c=DEMO_CASES[0],r=E.analyze(c.invoice,c.candidates,{reference:99,po:1});assert.equal(r.questions[0].key,'po');});
+test('critical mismatch vetoes green status even with high probability',()=>{const c=DEMO_CASES[2],r=E.analyze(c.invoice,c.candidates);assert.equal(r.status,'Conflict — review');assert(r.rows[0].trail.find(x=>x.key==='amount').status==='conflict');});
+test('unrelated records surface conflict or no-match',()=>{const c=DEMO_CASES[0],r=E.analyze({...c.invoice,vendor:'Different',currency:'GBP',amount:2},c.candidates);assert.equal(r.rows[0].id,'NO_MATCH');});
+test('missing fields produce unknown trail, never match',()=>{const c=DEMO_CASES[0],r=E.score(c.invoice,c.candidates[0]);assert.equal(r.trail.find(t=>t.key==='reference').status,'unknown');});
+test('JSON validation rejects duplicate id and negative amounts',()=>{const c=DEMO_CASES[0];assert.throws(()=>E.validateCase({...c,candidates:[c.candidates[0],c.candidates[0]]}),/unique/);assert.throws(()=>E.validateCase({...c,invoice:{...c.invoice,amount:-5}}),/positive/);assert.equal(E.validateCase(c).candidates.length,3);});
+test('demo walkthrough exports reproducible metrics',()=>{const c=DEMO_CASES[0],r=E.analyze(c.invoice,c.candidates);console.log('  Initial H:',r.currentEntropy.toFixed(3),' top query:',r.questions[0].key,' gain:',r.questions[0].gain.toFixed(3),' bits');const a=E.analyze({...c.invoice,reference:'SI-7883'},c.candidates);console.log('  Confirm SI-7883 =>',a.rows[0].id, (100*a.rows[0].probability).toFixed(2)+'%, H',a.currentEntropy.toFixed(3));});
+console.log(n+' tests passed');
